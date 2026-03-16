@@ -3,19 +3,34 @@ from rest_framework import serializers
 from .models import Classroom, School, Student, Teacher
 
 
-class StudentSerializer(serializers.ModelSerializer):
+class StrictSerializerMixin:
+    def to_internal_value(self, data):
+        # 1. Get the set of expected fields
+        expected_fields = set(self.fields.keys())
+        # 2. Get the set of received fields
+        received_fields = set(data.keys())
+        # 3. Identify unexpected fields
+        unexpected_fields = received_fields - expected_fields
+        if unexpected_fields:
+            raise serializers.ValidationError(
+                {field: "This field is not expected." for field in unexpected_fields}
+            )
+        return super().to_internal_value(data)
+
+
+class StudentSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Student
         fields = "__all__"
 
 
-class TeacherSerializer(serializers.ModelSerializer):
+class TeacherSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Teacher
         fields = "__all__"
 
 
-class ClassroomSerializer(serializers.ModelSerializer):
+class ClassroomSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = Classroom
         fields = "__all__"
@@ -46,7 +61,7 @@ class StudentDetailSerializer(serializers.ModelSerializer):
         fields = ["id", "first_name", "last_name", "gender", "classroom"]
 
 
-class SchoolSerializer(serializers.ModelSerializer):
+class SchoolSerializer(StrictSerializerMixin, serializers.ModelSerializer):
     class Meta:
         model = School
         fields = "__all__"
